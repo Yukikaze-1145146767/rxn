@@ -1,0 +1,79 @@
+--- a/src/kernels_ai.cpp
++++ b/src/kernels_ai.cpp
+@@ -248,6 +248,9 @@
+         auto* mem = static_cast<unsigned char*>(ws.alloc(lanes*sizeof(Storage),64));
+         if (!mem) return Status::ResourceExceeded;
++        if (lanes!=2) std::abort();
++        simd::Report report{call.strict(),m,k,n};
+         alignas(64) std::atomic<size_t> next{0};
+         return call.run(lanes, [&](size_t lane) {
++            simd::stats={};
+             auto& block = *::new (mem+lane*sizeof(Storage)) Storage;
+             while (!call.stop()) {
+@@ -257,6 +260,9 @@
+                 const auto rows = std::min(m-r,h), width = std::min(n-col,Block::width);
+                 if (!simd::multiply(call,block,ap+r*ar,bp+col*bc,ar,ak,bk,bc,rows,width,k)) break;
++                const auto begin=simd::Clock::now();
+                 if (!write(r,col,rows,width,block.acc)) return false;
++                simd::stats.write+=(simd::Clock::now()-begin).count();
+             }
++            report.lanes[lane]=simd::stats;
+             return true;
+         });
+--- a/src/simd_ai.hpp
++++ b/src/simd_ai.hpp
+@@ -4,6 +4,25 @@
+ #if RXN_HAS_AVX2
+ #include <new>
++#include <cstdio>
+ 
+ namespace rxn::detail::simd {
++using Clock = std::chrono::steady_clock;
++struct Counters {
++    long long pack=0, core=0, write=0;
++    size_t panels=0, bytes=0, acc=0;
++};
++inline thread_local Counters stats;
++struct Report {
++    bool strict;
++    size_t m,k,n;
++    Counters lanes[2]{};
++    ~Report() {
++        auto& a=lanes[0];
++        auto& b=lanes[1];
++        std::fprintf(stderr,"%d,%zu,%zu,%zu,%zu,%zu,%zu,%lld,%lld,%lld\n",
++            strict,m,k,n,a.panels+b.panels,a.bytes+b.bytes,a.acc+b.acc,
++            a.pack+b.pack,a.core+b.core,a.write+b.write);
++    }
++};
+ 
+ #define RXN_FMA __attribute__((target("avx2,fma")))
+@@ -151,10 +170,17 @@
+         if (call.stop()) return false;
+         const auto depth = std::min(k-start,Storage::depth);
++        auto begin=Clock::now();
+         strips<8>(b+start*bk,bc,bk,cols,depth,block.right);
++        long long packed=(Clock::now()-begin).count();
++        size_t panels=1;
+         for (size_t i = 0; i < rows; i += 4) {
+             if (call.stop()) return false;
+ #ifdef REPACK
+-            if (i && i%128 == 0)
++            if (i && i%128 == 0) {
++                auto t=Clock::now();
+                 strips<8>(b+start*bk,bc,bk,cols,depth,block.right);
++                packed+=(Clock::now()-t).count();
++                ++panels;
++            }
+ #endif
+             // A 只需保留当前四行，腾出的空间用来让更多行复用 B。
+@@ -176,4 +202,9 @@
+             }
+         }
++        stats.core+=(Clock::now()-begin).count()-packed;
++        stats.pack+=packed;
++        stats.panels+=panels;
++        stats.bytes+=panels*ceil_div(cols,8)*8*depth*sizeof(double);
++        stats.acc+=(1+(start!=0))*ceil_div(rows,4)*4*ceil_div(cols,8)*8*sizeof(double);
+     }
+     return true;

@@ -1,0 +1,53 @@
+--- a/src/kernels_ai.cpp
++++ b/src/kernels_ai.cpp
+@@ -244,14 +244,16 @@
+     if (simd::has_fma() && k >= 96 && m >= 48 && n >= 2 && groups >= lanes &&
+         left >= 63 && lanes <= (left-63)/(sizeof(Block)+sizeof(Task))) {
+-        auto* mem = static_cast<unsigned char*>(ws.alloc(lanes*sizeof(Block),64));
++        const auto run = [&](auto* tag, size_t h, size_t count) {
++        using Storage = std::remove_pointer_t<decltype(tag)>;
++        auto* mem = static_cast<unsigned char*>(ws.alloc(lanes*sizeof(Storage),64));
+         if (!mem) return Status::ResourceExceeded;
+         alignas(64) std::atomic<size_t> next{0};
+         return call.run(lanes, [&](size_t lane) {
+-            auto& block = *::new (mem+lane*sizeof(Block)) Block;
++            auto& block = *::new (mem+lane*sizeof(Storage)) Storage;
+             while (!call.stop()) {
+                 const auto tile = next.fetch_add(1,std::memory_order_relaxed);
+-                if (tile >= groups) break;
+-                const auto r = tile / wide_cols * height, col = tile % wide_cols * Block::width;
+-                const auto rows = std::min(m-r,height), width = std::min(n-col,Block::width);
++                if (tile >= count) break;
++                const auto r = tile / wide_cols * h, col = tile % wide_cols * Block::width;
++                const auto rows = std::min(m-r,h), width = std::min(n-col,Block::width);
+                 if (!simd::multiply(call,block,ap+r*ar,bp+col*bc,ar,ak,bk,bc,rows,width,k)) break;
+                 if (!write(r,col,rows,width,block.acc)) return false;
+@@ -259,4 +261,11 @@
+             return true;
+         });
++        };
++        using simd::SharedBlock;
++        const auto shared = ceil_div(m,SharedBlock::height)*wide_cols;
++        if (m >= 256 && n >= 64 && shared >= lanes &&
++            lanes <= (left-63)/(sizeof(SharedBlock)+sizeof(Task)))
++            return run(static_cast<SharedBlock*>(nullptr),SharedBlock::height,shared);
++        return run(static_cast<Block*>(nullptr),height,groups);
+     }
+     // Optional panel storage never displaces the original task descriptors.
+--- a/src/simd_ai.hpp
++++ b/src/simd_ai.hpp
+@@ -68,4 +68,5 @@
+ };
+ using Block = PackedBlock<128,64,128>;
++using SharedBlock = PackedBlock<128*REUSE,64,128>;
+ using SmallBlock = PackedBlock<8,16,32>;
+ 
+@@ -153,4 +154,8 @@
+         for (size_t i = 0; i < rows; i += 4) {
+             if (call.stop()) return false;
++#ifdef REPACK
++            if (i && i%128 == 0)
++                strips<8>(b+start*bk,bc,bk,cols,depth,block.right);
++#endif
+             // A 只需保留当前四行，腾出的空间用来让更多行复用 B。
+             strips<4>(a+i*ar+start*ak,ar,ak,std::min<size_t>(4,rows-i),depth,block.left);

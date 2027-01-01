@@ -1,0 +1,7 @@
+--- a/tests/allocations.c
++++ b/tests/allocations.c
+@@ -35,3 +35,3 @@
+ int main(void) {
+-    enum { m=131, k=513, n=129 };
++    enum { m=517, k=513, n=129 };
+     static float a[m*k], b[k*n], c[m*n], x[2*k], y[m];

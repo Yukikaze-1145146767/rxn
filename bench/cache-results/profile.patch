@@ -1,0 +1,81 @@
+--- a/src/kernels_ai.cpp
++++ b/src/kernels_ai.cpp
+@@ -247,0 +248,3 @@
++#ifdef PROFILE_PACKED
++        simd::Report report{call.strict(),m,k,n};
++#endif
+@@ -256,0 +260,3 @@
++#ifdef PROFILE_PACKED
++                const auto begin = simd::Tick::now();
++#endif
+@@ -257,0 +264,3 @@
++#ifdef PROFILE_PACKED
++                simd::write_ns += (simd::Tick::now()-begin).count();
++#endif
+--- a/src/simd_ai.hpp
++++ b/src/simd_ai.hpp
+@@ -5,0 +6 @@
++#include <cstdio>
+@@ -8,0 +10,13 @@
++#ifdef PROFILE_PACKED
++using Tick = std::chrono::steady_clock;
++inline std::atomic<long long> a_ns{}, b_ns{}, core_ns{}, write_ns{};
++struct Report {
++    bool strict;
++    size_t m,k,n;
++    ~Report() {
++        std::fprintf(stderr,"%d,%zu,%zu,%zu,%lld,%lld,%lld,%lld\n",strict,m,k,n,
++                     a_ns.exchange(0),b_ns.exchange(0),core_ns.exchange(0),write_ns.exchange(0));
++    }
++};
++#endif
++
+@@ -67 +81,2 @@
+-    double left[4*depth], right[width*depth], acc[height][width];
++    static constexpr size_t stripe = M == 128 ? STRIPE_ROWS : 4;
++    double left[stripe*depth], right[width*depth], acc[height][width];
+@@ -69 +84,2 @@
+-using Block = PackedBlock<128,64,128>;
++using Block = PackedBlock<128,64,PANEL_K>;
++static_assert(sizeof(Block) <= 135168 && STRIPE_ROWS%4 == 0);
+@@ -151,0 +168,4 @@
++#ifdef PROFILE_PACKED
++        auto t = Tick::now();
++        long long pack = 0;
++#endif
+@@ -153 +173,4 @@
+-        for (size_t i = 0; i < rows; i += 4) {
++#ifdef PROFILE_PACKED
++        auto right = Tick::now();
++#endif
++        for (size_t r = 0; r < rows; r += Storage::stripe) {
+@@ -155,2 +178,8 @@
+-            // A 只需保留当前四行，腾出的空间用来让更多行复用 B。
+-            strips<4>(a+i*ar+start*ak,ar,ak,std::min<size_t>(4,rows-i),depth,block.left);
++#ifdef PROFILE_PACKED
++            auto begin = Tick::now();
++#endif
++            const size_t count = std::min(Storage::stripe,rows-r);
++            strips<4>(a+r*ar+start*ak,ar,ak,count,depth,block.left);
++#ifdef PROFILE_PACKED
++            pack += (Tick::now()-begin).count();
++#endif
+@@ -157,0 +187,5 @@
++#if STRIPE_ROWS == 4
++                const size_t i = r;
++#else
++              for (size_t i = r; i < r+count; i += 4) {
++#endif
+@@ -160 +194 @@
+-                auto* x = block.left;
++                auto* x = block.left+(i-r)*depth;
+@@ -170,0 +205,3 @@
++#if STRIPE_ROWS != 4
++              }
++#endif
+@@ -172,0 +210,5 @@
++#ifdef PROFILE_PACKED
++        core_ns += (Tick::now()-right).count() - pack;
++        a_ns += pack;
++        b_ns += (right-t).count();
++#endif

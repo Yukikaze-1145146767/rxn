@@ -1,0 +1,13 @@
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries
+base alloc passed
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries
+pair alloc passed
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries
+quad alloc passed
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries
+repack alloc passed
+base m=517 alloc passed
+pair m=517 alloc passed
+quad m=517 alloc passed
+repack m=517 alloc passed
+17 39

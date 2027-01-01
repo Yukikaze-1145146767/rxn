@@ -1,0 +1,1 @@
+OpenBLAS 0.3.34.481.8 DYNAMIC_ARCH NO_AFFINITY Sandybridge MAX_THREADS=64, Sandybridge, threads=2

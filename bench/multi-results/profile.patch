@@ -1,0 +1,41 @@
+--- a/src/simd_ai.hpp
++++ b/src/simd_ai.hpp
+@@ -5,0 +6 @@
++#include <cstdio>
+@@ -7,0 +9,11 @@
++using Clock = std::chrono::steady_clock;
++inline std::atomic<long long> pack_a{}, pack_b{}, core{}, write_ns{}, retry{}, ordered{};
++struct Report {
++    size_t m,k,n,step;
++    bool strict;
++    ~Report() {
++        std::fprintf(stderr,"%d,%zu,%zu,%zu,%zu,%lld,%lld,%lld,%lld,%lld,%lld\n",
++                     strict,m,k,n,step,pack_a.exchange(0),pack_b.exchange(0),core.exchange(0),
++                     write_ns.exchange(0),retry.exchange(0),ordered.exchange(0));
++    }
++};
+@@ -104,0 +117 @@
++        auto t0 = Clock::now();
+@@ -105,0 +119 @@
++        auto t1 = Clock::now();
+@@ -106,0 +121 @@
++        auto t2 = Clock::now();
+@@ -124,0 +140,4 @@
++        auto t3 = Clock::now();
++        pack_a += (t1-t0).count();
++        pack_b += (t2-t1).count();
++        core += (t3-t2).count();
+@@ -129,0 +149 @@
++    ++ordered;
+@@ -190,0 +211 @@
++        ++retry;
+--- a/src/kernels_ai.cpp
++++ b/src/kernels_ai.cpp
+@@ -197,0 +198 @@
++    simd::Report report{m,k,n,bc,call.strict()};
+@@ -242,0 +244 @@
++                auto t = simd::Clock::now();
+@@ -243,0 +246 @@
++                simd::write_ns += (simd::Clock::now()-t).count();
+@@ -335,0 +339 @@
++    simd::Report report{yv.count,k,1,size_t(x.stride[0]),call.strict()};

@@ -1,0 +1,22 @@
+Test project $RXN_ROOT/build/reuse-eba7f15/branches/pair/out
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    0.89 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.02 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   1.12 sec
+pair archive cmp ok
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries
+Test project $RXN_ROOT/build/reuse-eba7f15/branches/quad/out
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    0.74 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.02 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.90 sec
+quad archive cmp ok
+ok: minimum=55 bytes after mark=1, strict and fast, 12/132/196/324 KiB boundaries

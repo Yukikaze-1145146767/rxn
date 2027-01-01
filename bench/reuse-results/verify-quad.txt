@@ -1,0 +1,66 @@
+Writing results to build/check.nnaIR4
+Test project $RXN_ROOT/build/reuse-eba7f15/quad-src/build/check.nnaIR4/release
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    0.74 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.02 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.94 sec
+Test project $RXN_ROOT/build/reuse-eba7f15/quad-src/build/check.nnaIR4/generic
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    0.68 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.01 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.82 sec
+Test project $RXN_ROOT/build/reuse-eba7f15/quad-src/build/check.nnaIR4/asan
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    1.62 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.06 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   1.81 sec
+Test project $RXN_ROOT/build/reuse-eba7f15/quad-src/build/check.nnaIR4/tsan
+    Start 1: runtime
+1/2 Test #1: runtime ..........................   Passed    4.47 sec
+    Start 2: c11
+2/2 Test #2: c11 ..............................   Passed    0.07 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   4.67 sec
+C11: all 8 operators passed
+C11: all 8 operators passed
+alloc release passed
+alloc generic passed
+compact release-1 1302768 ok
+compact release-2 1302768 ok
+compact release-4 1302768 ok
+compact generic-2 1302768 ok
+standard release-1 4596648 ok
+standard release-2 4596648 ok
+standard release-4 4596648 ok
+standard generic-2 4596648 ok
+large release-1 22962176 ok
+large release-2 22962176 ok
+large release-4 22962176 ok
+large generic-2 22962176 ok
+focus release-1 15540232 ok
+focus release-2 15540232 ok
+focus release-4 15540232 ok
+focus generic-2 15540232 ok
+products release-1 13701120 ok
+products release-2 13701120 ok
+products release-4 13701120 ok
+products generic-2 13701120 ok
+multi release-1 20803616 ok
+multi release-2 20803616 ok
+multi release-4 20803616 ok
+multi generic-2 20803616 ok
+quad release and bench.o cmp ok

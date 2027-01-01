@@ -1,0 +1,17 @@
+version,round,case,median_ns,q1_ns,q3_ns
+before,1,two_ranges_ns,294917.98,242335.95,367232.04
+after,1,two_ranges_ns,236.72,191.41,2881.25
+after,2,two_ranges_ns,2479.69,1886.72,3060.94
+before,2,two_ranges_ns,210144.54,180657.82,253003.91
+before,3,two_ranges_ns,253073.45,214111.73,305877.35
+after,3,two_ranges_ns,1734.38,235.94,2842.19
+after,4,two_ranges_ns,1178.91,267.97,1567.97
+before,4,two_ranges_ns,359650.02,338582.04,382962.52
+before,5,two_ranges_ns,261610.21,230152.40,338249.25
+after,5,two_ranges_ns,3492.97,2347.66,4208.60
+after,6,two_ranges_ns,3969.53,3127.34,4379.69
+before,6,two_ranges_ns,240577.40,217361.77,269952.41
+before,7,two_ranges_ns,299883.66,248071.15,317246.16
+after,7,two_ranges_ns,837.50,263.28,2485.16
+after,8,two_ranges_ns,327.34,207.81,1092.19
+before,8,two_ranges_ns,204220.36,184223.48,223723.48

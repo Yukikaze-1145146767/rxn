@@ -1,0 +1,7 @@
+CPU affinity: pid 8's current affinity list: 0-3
+Source archive commit 3c1187d10d4ecd375f0be38dd7b301becd33929d
+model name	: AMD EPYC 9V74 80-Core Processor
+g++ (Debian 14.2.0-19) 14.2.0
+ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-fdde5778.so
+2b3fdbf8e9daa85ce62e449b9738cad4c8b50ba220342f51501c9ade19670895  /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.1
+OpenBLAS 0.3.30  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64; core SkylakeX

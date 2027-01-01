@@ -1,0 +1,51 @@
+--- a/src/simd_ai.hpp
++++ b/src/simd_ai.hpp
+@@ -145,3 +145,7 @@
++} // namespace rxn::detail::simd
++#include "k128.hpp"
++namespace rxn::detail::simd {
++
+ template<class Storage>
+ RXN_FMA inline bool multiply(Call& call, Storage& block, const float* a, const float* b,
+                              size_t ar, size_t ak, size_t bk, size_t bc,
+@@ -149,7 +153,23 @@
+     for (size_t start = 0; start < k; start += Storage::depth) {
+         if (call.stop()) return false;
+         const auto depth = std::min(k-start,Storage::depth);
+-        strips<8>(b+start*bk,bc,bk,cols,depth,block.right);
++        const auto* p = b+start*bk;
++        size_t packed = 0;
++#if defined(PACK16)
++        if (bc == 1 && Storage::depth == 128) {
++            for (; packed+16 <= cols; packed+=16) {
++                auto* out = block.right + packed*depth;
++                for (size_t z=0; z<depth; ++z) {
++                    const auto* r = p+packed+z*bk;
++                    _mm256_store_pd(out+8*z,load4(r));
++                    _mm256_store_pd(out+8*z+4,load4(r+4));
++                    _mm256_store_pd(out+8*(depth+z),load4(r+8));
++                    _mm256_store_pd(out+8*(depth+z)+4,load4(r+12));
++                }
++            }
++        }
++#endif
++        if (packed<cols) strips<8>(p+packed*bc,bc,bk,cols-packed,depth,block.right+packed*depth);
+         for (size_t i = 0; i < rows; i += 4) {
+             if (call.stop()) return false;
+             // A 只需保留当前四行，腾出的空间用来让更多行复用 B。
+@@ -161,11 +181,15 @@
+                 auto* y = block.right+j*depth;
+                 #pragma GCC unroll 2
+                 for (size_t z = 0; z < depth; ++z, x += 4, y += 8) {
++#if defined(ALT)
++                    step<Probe::ALT>(c,x,y);
++#else
+                     const auto lo = _mm256_load_pd(y), hi = _mm256_load_pd(y+4);
+                     fmadd(c.lo[0],c.hi[0],x[0],lo,hi);
+                     fmadd(c.lo[1],c.hi[1],x[1],lo,hi);
+                     fmadd(c.lo[2],c.hi[2],x[2],lo,hi);
+                     fmadd(c.lo[3],c.hi[3],x[3],lo,hi);
++#endif
+                 }
+                 c.save(block.acc+i,j);
+             }

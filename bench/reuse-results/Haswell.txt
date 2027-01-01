@@ -1,0 +1,3 @@
+OpenBLAS 0.3.34.481.8 DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64, Haswell, threads=2
+cancellation n=512 rxn=1 openblas[0]=0 different=262144/262144
+cancellation n=1024 rxn=1 openblas[0]=0 different=1048576/1048576
