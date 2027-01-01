@@ -67,6 +67,7 @@ struct alignas(64) PackedBlock {
     double left[4*depth], right[width*depth], acc[height][width];
 };
 using Block = PackedBlock<128,64,128>;
+using SharedBlock = PackedBlock<512,64,128>;
 using SmallBlock = PackedBlock<8,16,32>;
 
 template<size_t W>

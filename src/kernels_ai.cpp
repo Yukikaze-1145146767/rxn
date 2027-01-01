@@ -3,6 +3,7 @@
 
 #include <initializer_list>
 #include <optional>
+#include <type_traits>
 
 namespace rxn {
 namespace {
@@ -243,21 +244,32 @@ Status Executor::gemm_f32(const TensorView& a, const TensorView& b, TensorView& 
     const size_t groups = ceil_div(m,height)*wide_cols;
     if (simd::has_fma() && k >= 96 && m >= 48 && n >= 2 && groups >= lanes &&
         left >= 63 && lanes <= (left-63)/(sizeof(Block)+sizeof(Task))) {
-        auto* mem = static_cast<unsigned char*>(ws.alloc(lanes*sizeof(Block),64));
-        if (!mem) return Status::ResourceExceeded;
-        alignas(64) std::atomic<size_t> next{0};
-        return call.run(lanes, [&](size_t lane) {
-            auto& block = *::new (mem+lane*sizeof(Block)) Block;
-            while (!call.stop()) {
-                const auto tile = next.fetch_add(1,std::memory_order_relaxed);
-                if (tile >= groups) break;
-                const auto r = tile / wide_cols * height, col = tile % wide_cols * Block::width;
-                const auto rows = std::min(m-r,height), width = std::min(n-col,Block::width);
-                if (!simd::multiply(call,block,ap+r*ar,bp+col*bc,ar,ak,bk,bc,rows,width,k)) break;
-                if (!write(r,col,rows,width,block.acc)) return false;
-            }
-            return true;
-        });
+        const auto run = [&](auto* tag, size_t h, size_t count) {
+            using Storage = std::remove_pointer_t<decltype(tag)>;
+            auto* mem = static_cast<unsigned char*>(ws.alloc(lanes*sizeof(Storage),64));
+            if (!mem) return Status::ResourceExceeded;
+            alignas(64) std::atomic<size_t> next{0};
+            return call.run(lanes, [&](size_t lane) {
+                auto& block = *::new (mem+lane*sizeof(Storage)) Storage;
+                while (!call.stop()) {
+                    const auto tile = next.fetch_add(1,std::memory_order_relaxed);
+                    if (tile >= count) break;
+                    const auto r = tile / wide_cols * h, col = tile % wide_cols * Block::width;
+                    const auto rows = std::min(m-r,h), width = std::min(n-col,Block::width);
+                    if (!simd::multiply(call,block,ap+r*ar,bp+col*bc,ar,ak,bk,bc,rows,width,k)) break;
+                    if (!write(r,col,rows,width,block.acc)) return false;
+                }
+                return true;
+            });
+        };
+        // 同一任务在每个 K 段只打包一次 B，供相邻行块使用。
+        // 合并后仍需覆盖全部任务，空间不足时维持原分块。
+        using simd::SharedBlock;
+        const auto shared = ceil_div(m,SharedBlock::height)*wide_cols;
+        if (m >= 256 && n >= 64 && shared >= lanes &&
+            lanes <= (left-63)/(sizeof(SharedBlock)+sizeof(Task)))
+            return run(static_cast<SharedBlock*>(nullptr),SharedBlock::height,shared);
+        return run(static_cast<Block*>(nullptr),height,groups);
     }
     // Optional panel storage never displaces the original task descriptors.
     // Each lane owns a separate panel, even on caller-runs and reclaim paths.
