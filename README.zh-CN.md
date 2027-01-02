@@ -103,4 +103,4 @@ c++ -std=c++17 -O2 -pthread -Iinclude example.cpp build/release/librxn.a -o buil
 
 本仓库是公开的研究快照，并非全部历史提交都已公开。可复现的公开版本请见发布说明。
 
-当前快照未包含 LICENSE 文件。公开可见不等于授予代码再分发或复用权限。欢迎通过 Issue 交流正确性、性能和文档问题。
+RXN 采用 [Apache License 2.0](LICENSE)。欢迎在遵循许可证的前提下使用、修改和再分发，也欢迎通过 Issue 交流正确性、性能和文档问题。

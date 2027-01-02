@@ -103,4 +103,4 @@ These are **improvements relative to RXN's own earlier baseline**, not speedups 
 
 This repository is a public research snapshot. Not every historical commit is available in the public repository; see the publication notes for reproducible public versions.
 
-There is currently no LICENSE file in this snapshot. Public visibility alone does not grant permission to redistribute or reuse the source. Issues about correctness, performance, and documentation are welcome.
+RXN is licensed under the [Apache License 2.0](LICENSE). Use, modification and redistribution are permitted subject to its terms. Issues about correctness, performance, and documentation are welcome.
